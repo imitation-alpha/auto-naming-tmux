@@ -1,0 +1,4 @@
+# ai_name.sh and tests/run.sh source lib.sh at runtime via an absolute "$DIR" path;
+# shellcheck can't resolve that statically, and we don't need it to (each file is
+# checked on its own). Silence the "can't follow source" info.
+disable=SC1091

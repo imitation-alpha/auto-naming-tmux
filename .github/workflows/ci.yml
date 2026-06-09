@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: shellcheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: shellcheck -s bash auto-naming.tmux scripts/ai_name.sh scripts/lib.sh tests/run.sh
+      - name: no private/example paths in docs
+        run: |
+          if git grep -nE '/Users/|youruser|~/dev/' -- '*.md' 'scripts/*' '*.tmux'; then
+            echo "::error::Found a private or placeholder path — see matches above."
+            exit 1
+          fi
+
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: syntax check (bash -n)
+        run: for f in auto-naming.tmux scripts/ai_name.sh scripts/lib.sh tests/run.sh; do bash -n "$f"; done
+      - name: unit tests
+        run: |
+          sh=bash
+          [ "${{ matrix.os }}" = "macos-latest" ] && sh=/bin/bash   # exercise bash 3.2 + BSD userland
+          "$sh" --version | head -1
+          "$sh" tests/run.sh
